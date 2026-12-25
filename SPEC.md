@@ -254,6 +254,10 @@ genuinely malformed line arrives as `__parseError` and is already reported.*
 **R40.** A record with no `uuid` **MUST** be harvested into `meta` and then skipped from the event
 stream. *Those records carry session state rather than steps.*
 
+The Claude adapter counts `session-owner` and `api-request-route` in `parse.skippedByType` to keep
+account and routing details out of the trace. It also counts `call-started` there because the
+assistant's `tool_use` block already supplies the tool call.
+
 **R41.** `parse.skippedByType` **MUST** be an array of `{type, count}` sorted by type. *An object
 would order its keys by whichever types appeared first, and this output is compared byte for byte
 (§3.1).*

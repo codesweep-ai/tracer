@@ -97,6 +97,9 @@ func NormalizeClaude(records []*obj) *obj {
 				// Session settings restated about once per turn, with no timestamp,
 				// so they mark no moment. The value almost never changes, and the
 				// agent's display colour is the only one that has been seen to.
+			case "session-owner", "api-request-route", "call-started":
+				// Account and routing details stay out of the trace. The
+				// assistant's tool_use already supplies the call (TRC-064).
 			case "api-request", "api-request-blob", "api-request-shape", "tools-used":
 				// Claude Code's record of each request it sent: its parameters, its
 				// system prompt and tool definitions, and its messages as content

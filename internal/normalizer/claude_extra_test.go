@@ -336,3 +336,27 @@ func TestClaudeWorkflowCallKeepsItsRunID(t *testing.T) {
 		t.Fatalf("runId by tool: %v, want wf_1 on the Workflow call only", got)
 	}
 }
+
+// TRC-064. Claude Code 2.1.358 records the owner and route separately and
+// repeats the tool use ID when execution starts. The call appears once.
+func TestClaudeSessionBookkeepingPreservesToolCall(t *testing.T) {
+	use := trajectory.NewObject("type", "tool_use", "id", "c", "name", "Read")
+	doc := NormalizeClaude([]*obj{
+		trajectory.NewObject("type", "session-owner", "accountUuid", "account"),
+		trajectory.NewObject("type", "api-request-route", "provider", "firstParty"),
+		trajectory.NewObject("type", "assistant", "uuid", "a",
+			"message", trajectory.NewObject("id", "m", "content", []any{use})),
+		trajectory.NewObject("type", "call-started", "toolUseId", "c", "name", "Read"),
+	})
+	parse := object(get(doc, "parse"))
+	if got := num(get(parse, "unrecognized")); got != 0 {
+		t.Fatalf("parse.unrecognized = %v, want 0", got)
+	}
+	if got := len(get(parse, "skippedByType").([]any)); got != 3 {
+		t.Fatalf("skippedByType has %d types, want 3", got)
+	}
+	events := get(doc, "events").([]*obj)
+	if len(events) != 1 || get(events[0], "kind") != "tool_call" || get(object(get(events[0], "tool")), "callId") != "c" {
+		t.Fatalf("want only tool call c, got %v", events)
+	}
+}
